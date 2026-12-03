@@ -49,28 +49,37 @@ var initialized := false
 # Sphere data is pused to the compute shader
 
 var sphere_data = [
+	#Earth
 	{
 		"center": Vector3(0.0, 0.0, 0.0),
-		"radius": 1.5,
-		"material": 0
+		"radius": 5,
+		"material": 2,
+		"spins": true
+	},
+	
+	#Sun
+	{
+		"center": Vector3(8.0, 0.0, 0.0),
+		"radius": 1.0,
+		"material": 1,
+		"spins": true
+	},
+	
+	#Moon
+	{
+		"center": Vector3(9.5, 0.3, 0.0),
+		"radius": 0.3,
+		"material": 3,
+		"spins": true
+	},
+	
+	#SkySphere
+	{
+		"center": Vector3(0.0, 0.0, 0.0),
+		"radius": 100,
+		"material":0,
+		"spins": false
 	}
-	# add additional spheres as needed
-	#,
-	#{
-	#	"center": Vector3(0.0, 0.0, 0.0),
-	#	"radius": 1.0,
-	#	"material": 1
-	#},
-	#{
-	#	"center": Vector3(1.8, 0.0, 0.0),
-	#	"radius": 1.0,
-	#	"material": 2
-	#},
-	#{
-	#	"center": Vector3(0.0, 2.0, -1.0),
-	#	"radius": 0.65,
-	#	"material": 3
-	#}
 ]
 
 
@@ -454,10 +463,16 @@ func _process(delta):
 	# Rotate using keyboard input.
 	if Input.is_action_pressed("rotate_left"):
 		rotation_radians -= rotation_speed * delta
+		
+		#Does work to update center, but the shader doesn't update position
+		for sphere in sphere_data: 
+			sphere.center += Vector3(0.1, 0.1, 0);
 
 	if Input.is_action_pressed("rotate_right"):
 		rotation_radians += rotation_speed * delta
-
+		
+		for sphere in sphere_data: 
+			sphere.center += Vector3(0.1, -0.3, 0);
 	render_frame()
 
 

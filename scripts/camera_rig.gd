@@ -2,7 +2,7 @@
 extends Node3D
 
 @export var target := Vector3.ZERO
-@export var distance := 8.0
+@export var distance := 24.0
 
 @export var min_distance := 2.0
 @export var max_distance := 30.0
@@ -63,7 +63,7 @@ func _unhandled_input(event):
 
 			yaw -= delta.x * orbit_sensitivity
 
-            # Use += for pitch to match the camera ray's Y-axis orientation.
+			# Use += for pitch to match the camera ray's Y-axis orientation.
 			pitch += delta.y * orbit_sensitivity
 
 			pitch = clamp(
