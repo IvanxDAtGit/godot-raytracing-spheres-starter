@@ -16,10 +16,14 @@ const WORKGROUP_SIZE = 8
 @export var display_path: NodePath = \
     "../CanvasLayer/TextureRect"
 
+#To help with demo
+var dialation = 5
+
 # The animation is controlled by a single state variable that
 # is manipulated via keyboard controls.
+
 var rotation_radians := 0.0
-@export var rotation_speed := 1.5
+@export var rotation_speed := 1
 
 var rd: RenderingDevice
 var shader: RID
@@ -51,17 +55,9 @@ var initialized := false
 var sphere_data = [
 	#Earth
 	{
-		"center": Vector3(0.0, 0.0, 0.0),
-		"radius": 5,
-		"material": 2,
-		"spins": true
-	},
-	
-	#Sun
-	{
 		"center": Vector3(8.0, 0.0, 0.0),
 		"radius": 1.0,
-		"material": 1,
+		"material": 0,
 		"spins": true
 	},
 	
@@ -69,15 +65,24 @@ var sphere_data = [
 	{
 		"center": Vector3(9.5, 0.3, 0.0),
 		"radius": 0.3,
-		"material": 3,
+		"material": 1,
 		"spins": true
 	},
+	
+	#Sun
+	{
+		"center": Vector3(0.0, 0.0, 0.0),
+		"radius": 5,
+		"material": 2,
+		"spins": true
+	},
+
 	
 	#SkySphere
 	{
 		"center": Vector3(0.0, 0.0, 0.0),
 		"radius": 100,
-		"material":0,
+		"material":3,
 		"spins": false
 	}
 ]
@@ -98,11 +103,12 @@ func _ready():
 		push_error("Could not create RenderingDevice.")
 		return
 
+	#Go directly towards the objects made in glsl
 	create_compute_shader()
-	create_output_texture()
-	create_sphere_buffer()
+	create_output_texture() 
+	create_sphere_buffer() #glsl 18
 	create_sampler()
-	create_input_textures()
+	create_input_textures() #glsl 28-39
 	create_uniform_set()
 
 	display_texture = ImageTexture.create_from_image(
@@ -256,6 +262,7 @@ func create_input_textures():
 
 		format.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
 
+		#POSSIBLE USE FOR RAY TRACING
 		format.usage_bits = (
 			RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
 		)
@@ -380,12 +387,27 @@ func get_camera_data() -> PackedByteArray:
 	
 	# Rotation information / animation state
 	data.append_array(PackedFloat32Array([
-		rotation_radians,
-		0.0,
-		0.0,
-		0.0
+		rotation_radians * 365, #Earth Rotation speed 365 x in a year
+		rotation_radians * 365/27, #Moon and Sun Rotation speed, we know they are the same speeds, and 27x slower than earths axial
+		rotation_radians * 365/27, #Repeated cause of the buffer
+		0 #Elegant solution for our situation where we have exactly 4 spheres 
 	]))
+	
+	#Add more info on spheres here? each center??, parse into a vec4 in glsl
 
+	return data.to_byte_array()
+
+
+# --------------------------------------------------
+# UPDATE SPHERES
+# --------------------------------------------------
+func update_spheres() -> PackedByteArray:
+	var data := PackedFloat32Array()
+	for sphere in sphere_data:
+		data.append_array(PackedFloat32Array([
+			sphere.center.x,sphere.center.y,sphere.center.z, sphere.radius
+		]))
+		data.append_array(PackedFloat32Array([sphere.material, 0,0,0]))
 	return data.to_byte_array()
 
 
@@ -394,6 +416,10 @@ func get_camera_data() -> PackedByteArray:
 # --------------------------------------------------
 
 func render_frame():
+
+	#Update sphere buffer?
+	var update_bytes = update_spheres()
+	rd.buffer_update(sphere_buffer, 0, update_bytes.size(), update_bytes)
 
 	var compute_list = rd.compute_list_begin()
 
@@ -462,17 +488,35 @@ func _process(delta):
 
 	# Rotate using keyboard input.
 	if Input.is_action_pressed("rotate_left"):
-		rotation_radians -= rotation_speed * delta
+		rotation_radians -= rotation_speed * delta/dialation;
 		
-		#Does work to update center, but the shader doesn't update position
-		for sphere in sphere_data: 
-			sphere.center += Vector3(0.1, 0.1, 0);
+		#Orbit Sun
+		var aroundTheSun = Transform3D(Basis(Vector3.UP, delta/dialation), Vector3.ZERO);
+		
+		#Calculate where the mooon needs to move, before rotating by earth
+		var diff = aroundTheSun * sphere_data[0].center - sphere_data[0].center;
+		sphere_data[0].center = aroundTheSun * sphere_data[0].center;
+		
+		#Orbit Earth, Move with the sun, then rotate around the earth
+		sphere_data[1].center += diff;
+		
+		#Rotation around the earth, T-1 R T
+		#Using the earth around the sun as 1 unit, we know the moon has a 12x
+		#shorter rotation period around earth, so it circles earth 12x as fast
+		var aroundTheEarth = Transform3D(Basis(Vector3.UP, 12*delta/dialation), Vector3.ZERO);
+		sphere_data[1].center = aroundTheEarth * (sphere_data[1].center - sphere_data[0].center) + sphere_data[0].center;
 
 	if Input.is_action_pressed("rotate_right"):
-		rotation_radians += rotation_speed * delta
+		rotation_radians += rotation_speed * delta/dialation;
 		
-		for sphere in sphere_data: 
-			sphere.center += Vector3(0.1, -0.3, 0);
+		var aroundTheSun = Transform3D(Basis(Vector3.UP, -delta/dialation), Vector3.ZERO);
+		
+		var diff = aroundTheSun * sphere_data[0].center - sphere_data[0].center;
+		sphere_data[0].center = aroundTheSun * sphere_data[0].center;
+		
+		sphere_data[1].center += diff;
+		var aroundTheEarth = Transform3D(Basis(Vector3.UP, -12* delta/dialation), Vector3.ZERO);
+		sphere_data[1].center = aroundTheEarth * (sphere_data[1].center - sphere_data[0].center) + sphere_data[0].center;
 	render_frame()
 
 

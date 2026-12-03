@@ -62,7 +62,6 @@ layout(push_constant, std430) uniform CameraData {
 
 } camera;
 
-
 // --------------------------------------------------
 // TEXTURE LOOKUP
 // --------------------------------------------------
@@ -84,7 +83,7 @@ vec3 sample_material(int material_id, vec2 uv) {
 	if (material_id == 3) {
 		return texture(texture3, uv).rgb;
 	}
-
+	
 	return vec3(1.0, 0.0, 1.0);
 }
 
@@ -203,6 +202,7 @@ void main() {
 	int closest_sphere = -1;
 	int sphere_count = int(camera.scene_info.x);
 
+	//Where we start taking in our data on the spheres and start rendering them
 	for (int i = 0; i < sphere_count; i++) {
 		vec3 center = spheres[i].center_radius.xyz;
 		float radius = spheres[i].center_radius.w;
@@ -239,7 +239,7 @@ void main() {
 			hit_position - sphere.center_radius.xyz
 		);
 
-		float rotation_angle = camera.texture_info.x;
+		float rotation_angle = camera.texture_info[closest_sphere];
 	  vec2 tex_uv = sphere_uv(normal, rotation_angle);
 
 		int material_id = int(sphere.material.x);
@@ -261,6 +261,9 @@ void main() {
 		color *= ambient + 0.8 * diffuse;
 
 	}
+	
+	// pp
+	
 	else {
 
 		// Background gradient.
