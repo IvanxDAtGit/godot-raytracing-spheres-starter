@@ -2,7 +2,7 @@
 extends Node3D
 
 @export var target := Vector3.ZERO
-@export var distance := 24.0
+@export var distance := 30.0
 
 @export var min_distance := 2.0
 @export var max_distance := 30.0

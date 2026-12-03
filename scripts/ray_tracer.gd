@@ -55,7 +55,7 @@ var initialized := false
 var sphere_data = [
 	#Earth
 	{
-		"center": Vector3(8.0, 0.0, 0.0),
+		"center": Vector3(15, 0.0, 0.0),
 		"radius": 1.0,
 		"material": 0,
 		"spins": true
@@ -63,7 +63,7 @@ var sphere_data = [
 	
 	#Moon
 	{
-		"center": Vector3(9.5, 0.3, 0.0),
+		"center": Vector3(17, 0.0, 0.0),
 		"radius": 0.3,
 		"material": 1,
 		"spins": true
@@ -387,9 +387,9 @@ func get_camera_data() -> PackedByteArray:
 	
 	# Rotation information / animation state
 	data.append_array(PackedFloat32Array([
-		rotation_radians * 365, #Earth Rotation speed 365 x in a year
-		rotation_radians * 365/27, #Moon and Sun Rotation speed, we know they are the same speeds, and 27x slower than earths axial
-		rotation_radians * 365/27, #Repeated cause of the buffer
+		rotation_radians * 27*12, #Earth Rotation speed 365 x in a year
+		rotation_radians * 12, #Moon and Sun Rotation speed, we know they are the same speeds, and 27x slower than earths axial
+		rotation_radians * 12, #Repeated cause of the buffer
 		0 #Elegant solution for our situation where we have exactly 4 spheres 
 	]))
 	
@@ -488,7 +488,7 @@ func _process(delta):
 
 	# Rotate using keyboard input.
 	if Input.is_action_pressed("rotate_left"):
-		rotation_radians -= rotation_speed * delta/dialation;
+		rotation_radians += rotation_speed * delta/dialation;
 		
 		#Orbit Sun
 		var aroundTheSun = Transform3D(Basis(Vector3.UP, delta/dialation), Vector3.ZERO);
@@ -507,7 +507,7 @@ func _process(delta):
 		sphere_data[1].center = aroundTheEarth * (sphere_data[1].center - sphere_data[0].center) + sphere_data[0].center;
 
 	if Input.is_action_pressed("rotate_right"):
-		rotation_radians += rotation_speed * delta/dialation;
+		rotation_radians -= rotation_speed * delta/dialation;
 		
 		var aroundTheSun = Transform3D(Basis(Vector3.UP, -delta/dialation), Vector3.ZERO);
 		

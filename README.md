@@ -92,3 +92,4 @@ compute shader.
   different textures.
 - Change the background colour.
 
+**Important:** Keep the existing shader interface, including its resource bindings and push-constant layout, unchanged. The provided application code depends on these declarations to communicate with the shader.
