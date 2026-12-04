@@ -3,3 +3,4 @@ README.md
 icon.svg.import
 /textures
 *.import
+scenes/main.tscn

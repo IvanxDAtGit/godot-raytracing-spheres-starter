@@ -58,7 +58,7 @@ var initialized := false
 var sphere_data = [
 	#Earth
 	{
-		"center": Vector3(15, 0.0, 0.0),
+		"center": Vector3(11, 0.0, 0.0),
 		"radius": 1.0,
 		"material": 0,
 		"spins": true
@@ -66,7 +66,7 @@ var sphere_data = [
 	
 	#Moon
 	{
-		"center": Vector3(17, 0.0, 0.0),
+		"center": Vector3(13, 0.0, 0.0),
 		"radius": 0.3,
 		"material": 1,
 		"spins": true
@@ -75,7 +75,7 @@ var sphere_data = [
 	#Sun
 	{
 		"center": Vector3(0.0, 0.0, 0.0),
-		"radius": 5,
+		"radius": 4,
 		"material": 2,
 		"spins": true
 	},
