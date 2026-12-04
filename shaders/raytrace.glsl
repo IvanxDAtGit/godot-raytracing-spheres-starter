@@ -38,7 +38,6 @@ uniform sampler2D texture2;
 layout(set = 0, binding = 5)
 uniform sampler2D texture3;
 
-
 // --------------------------------------------------
 // CAMERA PARAMETERS
 // --------------------------------------------------
@@ -150,6 +149,47 @@ vec2 sphere_uv(vec3 normal, float rotation_angle) {
 }
 
 // --------------------------------------------------
+// Phong Shading, from lecture
+// --------------------------------------------------
+vec3 phong_shading(
+	vec3 color,
+	vec3 normal,
+	vec3 hit_position,
+	vec3 ray_direction
+) {
+	
+	//Import the ambient, diffuse, specular constants from buffer, stored with sphere_size info
+	float Ka = camera.scene_info[1];
+	float Kd = camera.scene_info[2];
+	float Ks = camera.scene_info[3];
+	
+	//Shininess
+	float gamma = 8.0;
+	
+	//Light is coming from the sun
+	vec3 lightPos = spheres[2].center_radius.xyz;
+	
+	//calculate our needed variables for the phong illumination
+	vec3 wi = normalize(lightPos - hit_position);
+	vec3 vs = -ray_direction;
+	vec3 wr = reflect(-wi, normal);
+	
+	//Using in class formula
+	vec3 ambient = Ka * color;
+	
+	float Id = max(dot(normal, wi), 0.0);
+	vec3 diffuse = Kd * Id * color;
+	
+	float cos_gamma_a = pow(max(dot(vs, wr), 0.0), gamma);
+	
+	vec3 specular = vec3(Ks * cos_gamma_a);
+	
+	
+	return ambient + diffuse + specular;
+}
+
+
+// --------------------------------------------------
 // MAIN COMPUTE FUNCTION
 // --------------------------------------------------
 
@@ -164,7 +204,6 @@ void main() {
 		pixel.y >= image_size.y) {
 		return;
 	}
-
 
 	// --------------------------------------------------
 	// GENERATE CAMERA RAY
@@ -202,7 +241,6 @@ void main() {
 	int closest_sphere = -1;
 	int sphere_count = int(camera.scene_info.x);
 
-	//Where we start taking in our data on the spheres and start rendering them
 	for (int i = 0; i < sphere_count; i++) {
 		vec3 center = spheres[i].center_radius.xyz;
 		float radius = spheres[i].center_radius.w;
@@ -246,26 +284,18 @@ void main() {
 
 		color = sample_material(material_id, tex_uv);
 
-		// Simple directional lighting.
-		vec3 light_direction = normalize(
-			vec3(-1.0, 1.0, 2.0)
-		);
-
-		float diffuse = max(
-			dot(normal, light_direction),
-			0.0
-		);
-
-		float ambient = 0.2;
-
-		color *= ambient + 0.8 * diffuse;
-
+		//Check that we are lighting up the earth mooon and skysphere
+		if (material_id == 0 || material_id == 1) {
+			color = phong_shading(
+				color,
+				normal,
+				hit_position,
+				ray_direction
+			);
+		}
 	}
 	
-	// pp
-	
 	else {
-
 		// Background gradient.
 		float t = 0.5 * (ray_direction.y + 1.0);
 

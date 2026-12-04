@@ -21,6 +21,9 @@ far = 100.0
 [node name="RayTracer" type="Node" parent="." unique_id=1157630252]
 script = ExtResource("2_sugp2")
 texture_slots = Array[Texture2D]([ExtResource("3_sugp2"), ExtResource("5_tefeu"), ExtResource("4_tbgi4"), ExtResource("3_tefeu")])
+ambient = 0.2
+diffuse = 0.6
+specular = 0.4
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1882888382]
 

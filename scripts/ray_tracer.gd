@@ -17,13 +17,15 @@ const WORKGROUP_SIZE = 8
     "../CanvasLayer/TextureRect"
 
 #To help with demo
-var dialation = 5
+@export var rotation_dialation = 5
 
 # The animation is controlled by a single state variable that
 # is manipulated via keyboard controls.
 
 var rotation_radians := 0.0
-@export var rotation_speed := 1
+@export_range(0.0, 1.0) var ambient: float 
+@export_range(0.0, 1.0) var diffuse: float 
+@export_range(0.0, 1.0) var specular: float 
 
 var rd: RenderingDevice
 var shader: RID
@@ -32,6 +34,7 @@ var uniform_set: RID
 
 var output_texture: RID
 var sphere_buffer: RID
+var sun_light_buffer: RID
 var sampler: RID
 
 var gpu_textures: Array[RID] = []
@@ -109,6 +112,7 @@ func _ready():
 	create_sphere_buffer() #glsl 18
 	create_sampler()
 	create_input_textures() #glsl 28-39
+	create_sun_lighting()
 	create_uniform_set()
 
 	display_texture = ImageTexture.create_from_image(
@@ -277,6 +281,22 @@ func create_input_textures():
 
 
 # --------------------------------------------------
+# CREATE SUN LIGHTING. 
+# buffer for the sun will be set
+# --------------------------------------------------
+func create_sun_lighting():
+	var data := PackedFloat32Array();
+	var constLight = 0.0;
+	var linearLight = 0.0;
+	var quadraticLight = 0.0;
+	
+	data.append_array(PackedFloat32Array([0,0,0]));
+	
+	data.append(constLight);
+	data.append(linearLight);
+	data.append(quadraticLight);
+	
+# --------------------------------------------------
 # CREATE UNIFORM SET. 
 # Uniform buffers will be sent to the shader
 # --------------------------------------------------
@@ -378,22 +398,21 @@ func get_camera_data() -> PackedByteArray:
 	]))
 
 	# Scene information.
+	#Hijacking this section for more room for the adjustable Ambient Diffues and Specular, while not making more buffers
 	data.append_array(PackedFloat32Array([
 		float(sphere_data.size()),
-		0.0,
-		0.0,
-		0.0
+		ambient,
+		diffuse,
+		specular
 	]))
 	
 	# Rotation information / animation state
 	data.append_array(PackedFloat32Array([
 		rotation_radians * 27*12, #Earth Rotation speed 365 x in a year
 		rotation_radians * 12, #Moon and Sun Rotation speed, we know they are the same speeds, and 27x slower than earths axial
-		rotation_radians * 12, #Repeated cause of the buffer
-		0 #Elegant solution for our situation where we have exactly 4 spheres 
+		rotation_radians * 12, #Repeated cause of the code in the shader buffer
+		0 #Elegant solution for our situation where we have exactly 4 spheres, and the skysphere doesnt rotate 
 	]))
-	
-	#Add more info on spheres here? each center??, parse into a vec4 in glsl
 
 	return data.to_byte_array()
 
@@ -488,10 +507,10 @@ func _process(delta):
 
 	# Rotate using keyboard input.
 	if Input.is_action_pressed("rotate_left"):
-		rotation_radians += rotation_speed * delta/dialation;
+		rotation_radians += delta/rotation_dialation;
 		
 		#Orbit Sun
-		var aroundTheSun = Transform3D(Basis(Vector3.UP, delta/dialation), Vector3.ZERO);
+		var aroundTheSun = Transform3D(Basis(Vector3.UP, delta/rotation_dialation), Vector3.ZERO);
 		
 		#Calculate where the mooon needs to move, before rotating by earth
 		var diff = aroundTheSun * sphere_data[0].center - sphere_data[0].center;
@@ -503,19 +522,19 @@ func _process(delta):
 		#Rotation around the earth, T-1 R T
 		#Using the earth around the sun as 1 unit, we know the moon has a 12x
 		#shorter rotation period around earth, so it circles earth 12x as fast
-		var aroundTheEarth = Transform3D(Basis(Vector3.UP, 12*delta/dialation), Vector3.ZERO);
+		var aroundTheEarth = Transform3D(Basis(Vector3.UP, 12*delta/rotation_dialation), Vector3.ZERO);
 		sphere_data[1].center = aroundTheEarth * (sphere_data[1].center - sphere_data[0].center) + sphere_data[0].center;
 
 	if Input.is_action_pressed("rotate_right"):
-		rotation_radians -= rotation_speed * delta/dialation;
+		rotation_radians -= delta/rotation_dialation;
 		
-		var aroundTheSun = Transform3D(Basis(Vector3.UP, -delta/dialation), Vector3.ZERO);
+		var aroundTheSun = Transform3D(Basis(Vector3.UP, -delta/rotation_dialation), Vector3.ZERO);
 		
 		var diff = aroundTheSun * sphere_data[0].center - sphere_data[0].center;
 		sphere_data[0].center = aroundTheSun * sphere_data[0].center;
 		
 		sphere_data[1].center += diff;
-		var aroundTheEarth = Transform3D(Basis(Vector3.UP, -12* delta/dialation), Vector3.ZERO);
+		var aroundTheEarth = Transform3D(Basis(Vector3.UP, -12* delta/rotation_dialation), Vector3.ZERO);
 		sphere_data[1].center = aroundTheEarth * (sphere_data[1].center - sphere_data[0].center) + sphere_data[0].center;
 	render_frame()
 
